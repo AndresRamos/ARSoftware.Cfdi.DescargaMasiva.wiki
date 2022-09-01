@@ -7,9 +7,6 @@ Antes de poder utilizar el servicio de verificacion debemos primero autenticarno
 Para crear una solicitud de verificacion utilizamos el metodo estatico `CreateInstance` de la clase `VerificacionRequest`.
 ```csharp
 public static VerificacionRequest CreateInstance(string requestId, string requestingRfc, AccessToken accessToken)
-{
-    return new VerificacionRequest(requestId, requestingRfc, accessToken);
-}
 ```
 Descripcion de los parametros:
 * `RequestId` - Contiene el Identificador de la solicitud que se pretende consultar.
