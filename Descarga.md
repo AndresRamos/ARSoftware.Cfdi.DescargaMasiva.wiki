@@ -45,27 +45,26 @@ Si la solicitud fue exitosa el sevicio web nos regresara un `Package` y un `Requ
 ```csharp
 // Autenticarse primero
 // Enviar solicitud de descarga
-// Enviar Solicitud de verificacion y guardar el paqueteId
-string paqueteId = "";
+// Enviar Solicitud de verificacion y guardar los PackageIds
 
-// Buscar servicio en el contenedor de servicios (Dependency Injection)
+logger.LogInformation("Buscando el servicio de verificacion en el contenedor de servicios (Dependency Injection).");
 var descargarSolicitudService = host.Services.GetRequiredService<IDescargaService>();
-// Crear solicitud
-var descargaRequest = DescargaRequest.CreateInstace(idsPaquete, rfcSolicitante, autenticacionResult.AccessToken);
-// Enviar solicitud
-DescargaResult? descargaResult = await descargarSolicitudService.SendSoapRequestAsync(descargaRequest,
-    certificadoSat,
-    cancellationToken);
 
-// Validar resultado
-if (!string.IsNullOrEmpty(descargaResult.Package))
+foreach (string idsPaquete in verificacionResult.PackageIds)
 {
-    // La solicitud fue exitosa
-    // Guardar paquetes en directorio local
-}
-else
-{
-    // La solicitud fallo y no se genero un RequestId
-    Console.WriteLine("Error al enviar la solicitud de solicitud. RequestStatusCode:{0} RequestStatusMessage:{1}", descargaResult.RequestStatusCode, descargaResult .RequestStatusMessage);
+    logger.LogInformation("Creando solicitud de descarga.");
+    var descargaRequest = DescargaRequest.CreateInstace(idsPaquete, rfcSolicitante, autenticacionResult.AccessToken);
+
+    logger.LogInformation("Enviando solicitud de descarga.");
+    DescargaResult? descargaResult = await descargarSolicitudService.SendSoapRequestAsync(descargaRequest,
+        certificadoSat,
+        cancellationToken);
+
+    string fileName = Path.Combine(rutaDescarga, $"{idsPaquete}.zip");
+    byte[] paqueteContenido = Convert.FromBase64String(descargaResult.Package);
+
+    logger.LogInformation("Guardando paquete descargado en un archivo .zip en la ruta de descarga.");
+    using FileStream fileStream = File.Create(fileName, paqueteContenido.Length);
+    await fileStream.WriteAsync(paqueteContenido, 0, paqueteContenido.Length, cancellationToken);
 }
 ```
