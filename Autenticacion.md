@@ -47,23 +47,23 @@ Si la autenticacion no fue exitosa no se obtendra un `Token` y no se podra hacer
 
 # Ejemplo
 ```csharp
-// Buscar servicio en el contenedor de servicios (Dependency Injection)
+logger.LogInformation("Buscando el servicio de autenticacion en el contenedor de servicios (Dependency Injection).");
 var autenticacionService = host.Services.GetRequiredService<IAutenticacionService>();
-// Crear solicitud
+
+logger.LogInformation("Creando solicitud de autenticacion.");
 var autenticacionRequest = AutenticacionRequest.CreateInstance();
-// Enviar solicitud
+
+logger.LogInformation("Enviando solicitud de autenticacion.");
 AutenticacionResult autenticacionResult =
     await autenticacionService.SendSoapRequestAsync(autenticacionRequest, certificadoSat, cancellationToken);
-// Validar resultado
-if (autenticacionResult.Token.IsValid)
+
+if (!autenticacionResult.AccessToken.IsValid)
 {
-    // La autenticacion fue exitosa
-    // Guardar token para ser utilizado en las siguientes solicitudes
-}
-else
-{
-    // La autenticacion fallo y no se genero un Token
-    Console.WriteLine("Error al enviar la solicitud de autenticacion. FaultCode:{0} FaultString:{1}", autenticacionResult.FaultCode, autenticacionResult.FaultString);
+    logger.LogError("La solicitud de autenticacion no fue exitosa. FaultCode:{0} FaultString:{1}",
+        autenticacionResult.FaultCode,
+        autenticacionResult.FaultString);
+    throw new Exception();
 }
 
+logger.LogInformation("La solicitud de autenticacion fue exitosa. AccessToken:{0}", autenticacionResult.AccessToken.DecodedValue);
 ```
