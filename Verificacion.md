@@ -47,28 +47,44 @@ Si la solicitud fue exitosa el sevicio web nos regresara los `PackageIds` y un `
 # Ejemplo
 ```csharp
 // Autenticarse primero
-// Enviar Solicitud de descarga y guardar el RequestId 
-string RequestId = "";
+// Enviar solicitud de descarga y guardar el RequestId 
 
-// Buscar servicio en el contenedor de servicios (Dependency Injection)
+logger.LogInformation("Buscando el servicio de verificacion en el contenedor de servicios (Dependency Injection).");
 var verificaSolicitudService = host.Services.GetRequiredService<IVerificacionService>();
-// Crear solicitud
-var verificacionRequest =
-    VerificacionRequest.CreateInstance(solicitudResult.RequestId, rfcSolicitante, autenticacionResult.AccessToken);
-// Enviar solicitud
-VerificacionResult? verificacionResult = await verificaSolicitudService.SendSoapRequestAsync(verificacionRequest,
+
+logger.LogInformation("Creando solicitud de verificacion.");
+var verificacionRequest = VerificacionRequest.CreateInstance(solicitudResult.RequestId, rfcSolicitante, autenticacionResult.AccessToken);
+
+logger.LogInformation("Enviando solicitud de verificacion.");
+VerificacionResult verificacionResult = await verificaSolicitudService.SendSoapRequestAsync(verificacionRequest,
     certificadoSat,
     cancellationToken);
 
-// Validar resultado
-if (!string.IsNullOrEmpty(EstadoSolicitud) && EstadoSolicitud == "3")
+if (verificacionResult.DownloadRequestStatusNumber != EstadoSolicitud.Terminada.Value.ToString())
 {
-    // La solicitud fue exitosa
-    // Guardar los PackageIds para usar en la solicitud de descarga
+    logger.LogError(
+        "La solicitud de verificacion no fue exitosa. DownloadRequestStatusNumber:{0} RequestStatusCode:{1} RequestStatusMessage:{2}",
+        verificacionResult.DownloadRequestStatusNumber,
+        verificacionResult.RequestStatusCode,
+        verificacionResult.RequestStatusMessage);
+
+    if (verificacionResult.DownloadRequestStatusNumber == EstadoSolicitud.Aceptada.Value.ToString())
+    {
+        logger.LogInformation(
+            "Es estado de la solicitud es Aceptada. Mandar otra solicitud de verificaion mas tarde para que el servicio web pueda procesar la solicitud.");
+    }
+    else if (verificacionResult.DownloadRequestStatusNumber == EstadoSolicitud.EnProceso.Value.ToString())
+    {
+        logger.LogInformation(
+            "Es estado de la solicitud es En Proceso. Mandar otra solicitud de verificaion mas tarde para que el servicio web pueda procesar la solicitud.");
+    }
+
+    throw new Exception();
 }
-else
+
+logger.LogInformation("La solicitud de verificacion fue exitosa.");
+foreach (string idsPaquete in verificacionResult.PackageIds)
 {
-    // La solicitud fallo y no se genero un RequestId
-    Console.WriteLine("Error al enviar la solicitud de solicitud. RequestStatusCode:{0} RequestStatusMessage:{1}", solicitudResult.RequestStatusCode, solicitudResult.RequestStatusMessage);
+    logger.LogInformation("PackageId:{0}", idsPaquete);
 }
 ```
