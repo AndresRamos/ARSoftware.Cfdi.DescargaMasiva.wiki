@@ -53,19 +53,23 @@ Si la solicitud fue exitosa el sevicio web nos regresara un `RequestId` y un `Re
 
 # Ejemplo
 ```csharp
-// Decargar CFDIs recibidos del dia de hoy
+logger.LogInformation("Iniciando ejemplo de como utilizar los servicios para descargar los CFDIs recibidos del dia de hoy.");
+
+// Parametros de ejemplo
 DateTime fechaInicio = DateTime.Today;
 DateTime fechaFin = DateTime.Today;
 TipoSolicitud? tipoSolicitud = TipoSolicitud.Cfdi;
 var rfcEmisor = "";
-var rfcReceptores = new List<string> { "AAA010101AAA" };
-var rfcSolicitante = "AAA010101AAA";
+var rfcReceptores = new List<string> { "AAA010101AAAA" };
+var rfcSolicitante = "AAA010101AAAA";
+var rutaDescarga = @"C:\DescargaMasiva\CFDIs";
 
 // Autenticarse primero
 
-// Buscar servicio en el contenedor de servicios (Dependency Injection)
+logger.LogInformation("Buscando el servicio de solicitud de descarga en el contenedor de servicios (Dependency Injection).");
 var solicitudService = host.Services.GetRequiredService<ISolicitudService>();
-// Crear solicitud
+
+logger.LogInformation("Creando solicitud de solicitud de descarga.");
 var solicitudRequest = SolicitudRequest.CreateInstance(fechaInicio,
     fechaFin,
     tipoSolicitud,
@@ -73,17 +77,17 @@ var solicitudRequest = SolicitudRequest.CreateInstance(fechaInicio,
     rfcReceptores,
     rfcSolicitante,
     autenticacionResult.AccessToken);
-// Enviar solicitud
-SolicitudResult? solicitudResult = await solicitudService.SendSoapRequestAsync(solicitudRequest, certificadoSat, cancellationToken);
-// Validar resultado
-if (!string.IsNullOrEmpty(solicitudResult.RequestId))
+
+logger.LogInformation("Enviando solicitud de solicitud de descarga.");
+SolicitudResult solicitudResult = await solicitudService.SendSoapRequestAsync(solicitudRequest, certificadoSat, cancellationToken);
+
+if (string.IsNullOrEmpty(solicitudResult.RequestId))
 {
-    // La solicitud fue exitosa
-    // Guardar el RequestId para usar en la solicitud de verificacion
+    logger.LogError("La solicitud de solicitud de descarga no fue exitosa. RequestStatusCode:{0} RequestStatusMessage:{1}",
+        solicitudResult.RequestStatusCode,
+        solicitudResult.RequestStatusMessage);
+    throw new Exception();
 }
-else
-{
-    // La solicitud fallo y no se genero un RequestId
-    Console.WriteLine("Error al enviar la solicitud de solicitud. RequestStatusCode:{0} RequestStatusMessage:{1}", solicitudResult.RequestStatusCode, solicitudResult.RequestStatusMessage);
-}
+
+logger.LogInformation("La solicitud de solicitud de descarga fue exitosa. RequestId:{0}", solicitudResult.RequestId);
 ```
